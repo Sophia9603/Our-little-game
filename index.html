@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>多了解你亿点点</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#4a3b34;
+    background:
+      radial-gradient(700px 460px at 8% -8%, #ffe6d8 0%, transparent 60%),
+      radial-gradient(600px 420px at 105% 4%, #e9e6ff 0%, transparent 58%),
+      #fff9f4;
+    min-height:100vh;padding:24px 16px 80px;
+  }
+  .page{max-width:1040px;margin:0 auto;}
+
+  /* ---------- 通用 ---------- */
+  .btn{
+    border:none;border-radius:12px;padding:10px 18px;font:inherit;font-size:14px;
+    cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s,opacity .18s;
+  }
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn.primary{
+    background:linear-gradient(135deg,#ff9a76,#ff6f91);color:#fff;
+    box-shadow:0 8px 20px rgba(255,120,120,.3);
+  }
+  .btn.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 26px rgba(255,120,120,.4);}
+  .btn.ghost{background:#fff;border:1px solid #f2e4d9;color:#a08d81;}
+  .btn.ghost:hover:not(:disabled){background:#fffaf6;color:#ff7a5c;}
+  .btn.small{padding:7px 13px;font-size:12.5px;border-radius:10px;}
+  .btn.tiny{padding:5px 10px;font-size:11.5px;border-radius:8px;}
+
+  input[type=text],input[type=password],textarea{
+    width:100%;border:1px solid #f0e2d6;border-radius:10px;padding:9px 11px;
+    font:inherit;font-size:13.5px;line-height:1.6;background:#fffdf9;color:#4a3b34;
+    resize:vertical;outline:none;transition:border-color .2s,box-shadow .2s;
+  }
+  input:focus,textarea:focus{border-color:#ffb199;box-shadow:0 0 0 3px rgba(255,138,101,.13);}
+  input::placeholder,textarea::placeholder{color:#cdbdb2;}
+  label{display:block;font-size:12px;color:#a08d81;margin-bottom:6px;letter-spacing:.3px;}
+
+  /* ---------- 加载/错误 ---------- */
+  .loading{text-align:center;padding:80px 20px;color:#b0998c;font-size:14px;letter-spacing:1px;}
+  .loading::before{content:'';display:block;width:28px;height:28px;margin:0 auto 14px;
+    border:3px solid #ffe0cd;border-top-color:#ff7a5c;border-radius:50%;
+    animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .error-box{background:#fff;border:1px solid #f2e4d9;border-radius:16px;padding:28px;
+    text-align:center;max-width:460px;margin:60px auto;}
+  .error-box h2{margin:0 0 12px;font-size:18px;color:#ff7a5c;}
+  .error-box p{margin:0 0 20px;font-size:13.5px;color:#a08d81;line-height:1.8;white-space:pre-wrap;}
+
+  /* ---------- Setup ---------- */
+  .setup-hero{text-align:center;margin:20px 0 30px;}
+  .setup-hero h1{
+    font-size:clamp(24px,6vw,36px);margin:0 0 12px;letter-spacing:1px;
+    background:linear-gradient(95deg,#ff8f6b,#ff6f91 45%,#a78bfa);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .setup-hero p{margin:0;font-size:14px;color:#9a877c;letter-spacing:.3px;}
+  .setup-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;max-width:720px;margin:0 auto;}
+  .setup-card{
+    background:#fffdfa;border:1px solid #f2e5da;border-radius:18px;padding:24px;
+    box-shadow:0 8px 24px rgba(185,150,130,.1);
+  }
+  .setup-card h2{margin:0 0 6px;font-size:17px;color:#514238;}
+  .setup-card .desc{margin:0 0 18px;font-size:12.5px;color:#b0998c;line-height:1.7;}
+  .setup-card .field{margin-bottom:14px;}
+  .setup-card .actions{display:flex;flex-direction:column;gap:9px;}
+  .setup-card .actions .btn{width:100%;}
+  .local-hint{font-size:11.5px;color:#c0ada1;margin-top:12px;line-height:1.7;}
+
+  /* ---------- 主界面头部 ---------- */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    flex-wrap:wrap;margin-bottom:18px;
+  }
+  .brand h1{
+    font-size:clamp(20px,4.5vw,28px);margin:0 0 4px;letter-spacing:.5px;
+    background:linear-gradient(95deg,#ff8f6b,#ff6f91 45%,#a78bfa);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand .sub{font-size:12px;color:#b0998c;letter-spacing:.3px;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .role-pill{
+    display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;
+    font-size:11.5px;letter-spacing:.5px;font-weight:600;
+  }
+  .role-pill.owner{background:#fff0e8;color:#ff7a5c;border:1px solid #ffd3be;}
+  .role-pill.guest{background:#eef0ff;color:#7c6ad6;border:1px solid #dcd9f7;}
+
+  /* ---------- 统计 ---------- */
+  .stats{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-bottom:20px;}
+  .stat{
+    background:#fff;border:1px solid #f2e4d9;border-radius:999px;padding:7px 15px;
+    font-size:12.5px;color:#9a877c;box-shadow:0 4px 14px rgba(190,150,130,.1);
+  }
+  .stat b{color:#ff7a5c;font-size:14px;}
+  .sync-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7dd3a0;margin-right:5px;vertical-align:middle;}
+  .sync-dot.off{background:#e0b4a0;}
+
+  /* ---------- 礼物 ---------- */
+  .rewards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:24px;}
+  .reward{
+    background:#fff;border:1px dashed #eedfd3;border-radius:14px;padding:12px 10px;
+    text-align:center;transition:.3s;position:relative;overflow:hidden;
+  }
+  .reward .badge{font-size:20px;line-height:1;margin-bottom:6px;}
+  .reward .r-title{font-size:12.5px;color:#9a877c;margin-bottom:4px;font-weight:600;}
+  .reward .r-desc{font-size:11.5px;color:#b6a49a;line-height:1.6;}
+  .reward.unlocked{
+    border:1px solid #ffd3be;
+    background:linear-gradient(160deg,#fff7f1,#fff);
+    box-shadow:0 8px 22px rgba(255,150,120,.16);
+  }
+  .reward.unlocked .r-title{color:#ff7a5c;}
+  .reward.unlocked .r-desc{color:#7c6a60;}
+  .reward img{max-width:100%;border-radius:10px;margin-top:8px;display:block;}
+
+  /* ---------- 卡片网格 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;}
+  .card{
+    position:relative;background:#fffdfa;border:1px solid #f2e5da;border-radius:16px;
+    padding:15px 16px 16px;min-height:132px;display:flex;flex-direction:column;
+    box-shadow:0 6px 18px rgba(185,150,130,.1);
+    transition:transform .25s ease,box-shadow .25s ease;
+    overflow:hidden;
+  }
+  .card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .card-top .num{font-size:11.5px;color:#c0aa9d;letter-spacing:1px;font-weight:600;}
+  .card-top .date{font-size:11px;color:#cbb8ac;}
+
+  .card.closed{
+    cursor:pointer;align-items:center;justify-content:center;text-align:center;
+    background:linear-gradient(150deg,#fffdfa 0%,#fff3ea 100%);
+  }
+  .card.closed .card-top{position:absolute;top:15px;left:0;width:100%;padding:0 16px;}
+  .card.closed::after{
+    content:'';position:absolute;top:0;right:0;
+    border-style:solid;border-width:0 26px 26px 0;
+    border-color:transparent #ffe0cd transparent transparent;
+  }
+  .card.closed:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 14px 28px rgba(200,150,125,.22);}
+  .card.closed .seal{font-size:26px;margin:14px 0 6px;transition:transform .3s;}
+  .card.closed:hover .seal{transform:scale(1.15) rotate(-8deg);}
+
+  .card.locked{background:#faf6f2;border-color:#f0e8e1;opacity:.72;}
+  .card.locked .lock{font-size:20px;margin:14px 0 4px;text-align:center;}
+  .card.locked .hint{text-align:center;}
+
+  .card.opened{border-color:#ffdcc8;box-shadow:0 8px 22px rgba(255,160,120,.14);}
+  .card.future{background:#faf7f4;border-color:#f0e8e1;}
+  .card.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.25);}
+  @keyframes pop{
+    0%{transform:scale(.9);opacity:.3;}
+    60%{transform:scale(1.03);}
+    100%{transform:scale(1);opacity:1;}
+  }
+  .card .content{
+    font-size:14px;line-height:1.78;color:#514238;margin:0 0 12px;
+    white-space:pre-wrap;flex:1;
+  }
+  .card.future .content{color:#a89a90;}
+  .card .hint{font-size:12px;color:#b39f93;letter-spacing:.5px;line-height:1.7;}
+  .future-tag{font-size:11px;color:#c4b3a7;margin-top:10px;padding-top:9px;border-top:1px dashed #f0e2d6;}
+
+  .field{margin-top:9px;}
+  .field label{display:block;font-size:11.5px;color:#b0998c;margin-bottom:4px;letter-spacing:.3px;}
+  .field textarea{font-size:13px;}
+
+  .guest-note{
+    background:#f7f4ff;border:1px solid #e6e1fa;border-radius:10px;
+    padding:10px 12px;margin-top:9px;font-size:12.5px;line-height:1.7;color:#5f5470;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .guest-note .who{font-size:10.5px;color:#a99fd0;letter-spacing:.5px;margin-bottom:3px;display:block;}
+  .owner-note{
+    background:#fff6ef;border:1px solid #ffe1d0;border-radius:10px;
+    padding:10px 12px;margin-top:9px;font-size:12.5px;line-height:1.7;color:#7c5c4a;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .owner-note .who{font-size:10.5px;color:#d6a68c;letter-spacing:.5px;margin-bottom:3px;display:block;}
+
+  /* ---------- 底部 ---------- */
+  .foot{text-align:center;font-size:11.5px;color:#c0ada1;margin-top:30px;letter-spacing:.4px;line-height:1.8;}
+
+  /* ---------- 弹窗 ---------- */
+  .modal-mask{
+    position:fixed;inset:0;z-index:100;
+    background:rgba(74,52,44,.36);backdrop-filter:blur(3px);
+    padding:20px;display:flex;align-items:center;justify-content:center;
+    animation:fadeIn .22s ease-out;
+  }
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .modal-box{
+    background:#fffdfa;border-radius:20px;padding:26px;width:100%;max-width:480px;
+    max-height:88vh;overflow:auto;box-shadow:0 24px 70px rgba(120,80,60,.28);
+    animation:boxIn .3s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .modal-box.wide{max-width:700px;}
+  @keyframes boxIn{from{transform:translateY(16px) scale(.96);}to{transform:none;}}
+  .modal-box h2{margin:0 0 8px;font-size:19px;color:#514238;}
+  .modal-box .sub{margin:0 0 18px;font-size:13px;color:#a08d81;line-height:1.7;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;}
+  .modal-actions.center{justify-content:center;}
+
+  .reward-box{text-align:center;}
+  .reward-box .emoji{font-size:44px;animation:bounce 1s ease infinite alternate;margin-bottom:6px;}
+  @keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-8px);}}
+  .gift-text{
+    background:linear-gradient(135deg,#fff3ea,#ffeef4);
+    border:1px dashed #ffcfb8;border-radius:14px;padding:16px;
+    font-size:14px;line-height:1.8;color:#6b5648;margin:10px 0;
+    white-space:pre-wrap;
+  }
+  .gift-img{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px;display:block;margin-left:auto;margin-right:auto;}
+
+  /* ---------- 编辑面板 ---------- */
+  .edit-list{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;}
+  .edit-row{display:flex;gap:9px;align-items:flex-start;}
+  .edit-row .num{flex:0 0 44px;font-size:11.5px;color:#c0aa9d;font-weight:600;padding-top:9px;letter-spacing:.5px;}
+  .edit-h3{font-size:14px;color:#8a7568;margin:18px 0 10px;padding-top:16px;border-top:1px dashed #f0e2d6;}
+  .gift-edit{background:#fdf8f3;border-radius:12px;padding:12px;margin-bottom:9px;}
+  .gift-edit .g-title{font-size:12px;color:#a08d81;font-weight:600;margin-bottom:7px;}
+  .gift-edit input{margin-bottom:6px;font-size:12.5px;padding:7px 10px;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:36px;transform:translate(-50%,20px);
+    background:rgba(74,52,44,.94);color:#fff;font-size:13px;
+    padding:11px 22px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .3s,transform .3s;z-index:300;white-space:nowrap;
+    max-width:90vw;overflow:hidden;text-overflow:ellipsis;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ---------- 分享条 ---------- */
+  .share-bar{
+    background:#f7f4ff;border:1px solid #e6e1fa;border-radius:12px;
+    padding:12px 14px;margin-bottom:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  }
+  .share-bar .link{
+    flex:1;min-width:180px;font-size:12px;color:#7c6ad6;
+    word-break:break-all;line-height:1.6;background:#fff;padding:7px 10px;
+    border-radius:8px;border:1px solid #e6e1fa;font-family:monospace;
+  }
+  .share-bar .label{font-size:12px;color:#a99fd0;letter-spacing:.3px;font-weight:600;}
+
+  @media (max-width:600px){
+    body{padding:18px 12px 70px;}
+    input,textarea{font-size:16px;}
+    .grid{grid-template-columns:1fr;}
+    .topbar{flex-direction:column;align-items:flex-start;}
+    .share-bar{flex-direction:column;align-items:stretch;}
+    .modal-box{padding:22px 18px;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modalRoot"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     常量
+     ========================================================= */
+  const DAILY_LIMIT = 2;
+  const REWARD_DAYS = [1, 3, 5, 8, 10];
+  const TOTAL = 20;
+  const POLL_MS = 15000;
+  const LS_PREFIX = 'knowyou_';
+
+  const DEFAULT_CONTENT = [
+    '我每天早上第一件事是看手机，然后后悔昨晚睡太晚。',
+    '我喝奶茶固定三分糖、去冰、不加珍珠。',
+    '我其实有点怕黑，睡觉要留一盏小灯。',
+    '我的歌单里有一首歌，单曲循环了两百多次。',
+    '心情不好的时候，我会去楼下便利店买一根烤肠。',
+    '我做饭只会三道菜，但那三道菜我很拿手。',
+    '我偷偷给你起了一个只有我知道的昵称。',
+    '我最喜欢的季节是秋天的第一周。',
+    '我记性很差，但记得住别人随口说过的小事。',
+    '我在电影院会哭，而且哭得没有声音。',
+    '我手机相册里存了三百多张天空。',
+    '我小时候的梦想是当一名图书馆管理员。',
+    '我讨厌别人打断我说话，但我不太会说出口。',
+    '我会因为一个很好看的包装，买下根本用不上的东西。',
+    '下雨天我特别喜欢发呆，什么都不做。',
+    '我有过一段很难熬的时间，是音乐陪我过来的。',
+    '我其实很想被夸，但会装作不在意的样子。',
+    '我吃火锅必点毛肚，涮八秒。',
+    '我最想去的城市是里斯本，因为一张明信片。',
+    '我花了很久才学会：喜欢一个人，可以直接说出来。'
+  ];
+
+  const DEFAULT_GIFTS = {
+    1:  { text: '🎁 第 1 天礼物：一张我 3 岁的照片', image: '' },
+    3:  { text: '🎁 第 3 天礼物：我最近单曲循环的一首歌', image: '' },
+    5:  { text: '🎁 第 5 天礼物：我想和你一起做的 10 件小事', image: '' },
+    8:  { text: '🎁 第 8 天礼物：一次线上一小时的随便聊聊', image: '' },
+    10: { text: '🎁 第 10 天礼物：见面请你吃饭 / 一份寄到你手里的实体小礼物', image: '' }
+  };
+
+  /* =========================================================
+     工具函数
+     ========================================================= */
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function simpleHash(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+  function deepCopy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  let toastTimer = null;
+  function toast(msg) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    void t.offsetWidth;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* =========================================================
+     云存储层（多后端自动容错）
+     ========================================================= */
+  const Backends = {
+    js: {
+      create: function (data) {
+        return fetch('https://jsonstorage.net/api/items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        }).then(function (r) {
+          if (!r.ok) throw new Error('jsonstorage 创建失败 HTTP ' + r.status);
+          return r.json();
+        }).then(function (j) {
+          const id = j.id || (j.uri ? String(j.uri).split('/').pop() : null);
+          if (!id) throw new Error('jsonstorage 未返回 id');
+          return id;
+        });
+      },
+      read: function (id) {
+        return fetch('https://jsonstorage.net/api/items/' + id, {
+          headers: { 'Accept': 'application/json' }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('jsonstorage 读取失败 HTTP ' + r.status);
+          return r.json();
+        });
+      },
+      update: function (id, data) {
+        return fetch('https://jsonstorage.net/api/items/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        }).then(function (r) {
+          if (!r.ok) throw new Error('jsonstorage 保存失败 HTTP ' + r.status);
+        });
+      }
+    },
+    ec: {
+      create: function (data) {
+        return fetch('https://api.extendsclass.com/json-storage/bin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        }).then(function (r) {
+          if (!r.ok) throw new Error('extendsclass 创建失败 HTTP ' + r.status);
+          return r.json();
+        }).then(function (j) {
+          if (!j.id) throw new Error('extendsclass 未返回 id');
+          return j.id;
+        });
+      },
+      read: function (id) {
+        return fetch('https://api.extendsclass.com/json-storage/bin/' + id, {
+          headers: { 'Accept': 'application/json' }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('extendsclass 读取失败 HTTP ' + r.status);
+          return r.json();
+        });
+      },
+      update: function (id, data) {
+        return fetch('https://api.extendsclass.com/json-storage/bin/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        }).then(function (r) {
+          if (!r.ok) throw new Error('extendsclass 保存失败 HTTP ' + r.status);
+        });
+      }
+    },
+    local: {
+      create: function (data) {
+        localStorage.setItem(LS_PREFIX + 'data_local', JSON.stringify(data));
+        return Promise.resolve('local');
+      },
+      read: function () {
+        const s = localStorage.getItem(LS_PREFIX + 'data_local');
+        if (!s) throw new Error('本地数据不存在');
+        return Promise.resolve(JSON.parse(s));
+      },
+      update: function (id, data) {
+        localStorage.setItem(LS_PREFIX + 'data_local', JSON.stringify(data));
+        return Promise.resolve();
+      }
+    }
+  };
+
+  const Cloud = {
+    create: function (data) {
+      const keys = ['js', 'ec'];
+      const errors = [];
+      let i = 0;
+      function next() {
+        if (i >= keys.length) {
+          return Promise.reject(new Error('云端服务暂不可用：\n' + errors.join('\n')));
+        }
+        const key = keys[i++];
+        return Backends[key].create(data).then(function (id) {
+          return { id: id, backend: key };
+        }).catch(function (e) {
+          console.warn('创建后端失败', key, e);
+          errors.push(key + ': ' + e.message);
+          return next();
+        });
+      }
+      return next();
+    },
+    read: function (id, backend) {
+      const bk = Backends[backend];
+      if (!bk) return Promise.reject(new Error('未知存储后端 ' + backend));
+      return bk.read(id);
+    },
+    update: function (id, backend, data) {
+      const bk = Backends[backend];
+      if (!bk) return Promise.reject(new Error('未知存储后端 ' + backend));
+      return bk.update(id, data);
+    }
+  };
+
+  /* =========================================================
+     全局状态
+     ========================================================= */
+  const state = {
+    roomId: null,
+    backend: null,
+    isOwner: false,
+    data: null,
+    loading: false,
+    error: null,
+    pollTimer: null,
+    lastSyncOk: true,
+    pageMode: 'setup' // setup | main
+  };
+
+  let writeChain = Promise.resolve();
+
+  /* =========================================================
+     辅助计算
+     ========================================================= */
+  function todayOpenedCount() {
+    if (!state.data) return 0;
+    const k = todayKey();
+    let n = 0;
+    Object.keys(state.data.opened).forEach(function (i) {
+      if (state.data.opened[i].date === k) n++;
+    });
+    return n;
+  }
+  function activeDays() {
+    if (!state.data) return 0;
+    const set = {};
+    Object.keys(state.data.opened).forEach(function (i) {
+      set[state.data.opened[i].date] = true;
+    });
+    return Object.keys(set).length;
+  }
+  function totalOpened() {
+    if (!state.data) return 0;
+    return Object.keys(state.data.opened).length;
+  }
+
+  /* =========================================================
+     写入封装（串行 + 读取最新 + 合并）
+     ========================================================= */
+  function commit(mutator, opts) {
+    opts = opts || {};
+    const run = function () {
+      return Cloud.read(state.roomId, state.backend).then(function (latest) {
+        if (!latest || typeof latest !== 'object') latest = deepCopy(state.data);
+        mutator(latest);
+        latest.updatedAt = Date.now();
+        return Cloud.update(state.roomId, state.backend, latest).then(function () {
+          state.data = latest;
+          state.lastSyncOk = true;
+          if (opts.render !== false) render();
+          return latest;
+        });
+      }).catch(function (e) {
+        console.error('commit 失败', e);
+        state.lastSyncOk = false;
+        toast('保存失败，请检查网络');
+        throw e;
+      });
+    };
+    const task = writeChain.then(run, run);
+    writeChain = task.catch(function () {});
+    return task;
+  }
+
+  /* =========================================================
+     渲染入口
+     ========================================================= */
+  const appEl = document.getElementById('app');
+
+  function render() {
+    if (state.loading) return renderLoading();
+    if (state.error) return renderError();
+    if (state.pageMode === 'setup') return renderSetup();
+    return renderMain();
+  }
+
+  function renderLoading() {
+    appEl.innerHTML = '<div class="page"><div class="loading">正在加载…</div></div>';
+  }
+
+  function renderError() {
+    appEl.innerHTML = '<div class="page"><div class="error-box">' +
+      '<h2>加载失败</h2>' +
+      '<p>' + escapeHtml(state.error) + '</p>' +
+      '<button class="btn primary" onclick="location.reload()">刷新重试</button>' +
+      '</div></div>';
+  }
+
+  /* =========================================================
+     Setup 页面
+     ========================================================= */
+  function renderSetup() {
+    const isFile = location.protocol === 'file:';
+    appEl.innerHTML =
+      '<div class="page">' +
+        '<div class="setup-hero">' +
+          '<h1>多了解你亿点点</h1>' +
+          '<p>每天翻开 2 张小纸条，慢慢了解彼此</p>' +
+        '</div>' +
+        '<div class="setup-cards">' +
+          '<div class="setup-card">' +
+            '<h2>💛 创建我们的房间</h2>' +
+            '<p class="desc">设置一个只有你知道的密码，用来保护编辑权限。创建后把链接发给 TA。</p>' +
+            '<div class="field">' +
+              '<label>主人密码</label>' +
+              '<input type="password" id="setupPassword" placeholder="至少 4 位，只有你自己知道" autocomplete="new-password">' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button class="btn primary" id="btnCreateCloud">☁️ 创建云端房间（可分享）</button>' +
+              '<button class="btn ghost" id="btnCreateLocal">📱 先在本地试用</button>' +
+            '</div>' +
+            (isFile
+              ? '<p class="local-hint">⚠️ 你正在用本地文件打开，云端服务可能被浏览器拦截。建议用「本地试用」或部署到 GitHub Pages / Vercel 后再创建云端房间。</p>'
+              : '<p class="local-hint">云端数据会存储在第三方免费 JSON 服务上，仅用于两个人的小互动，请勿放敏感信息。</p>') +
+          '</div>' +
+          '<div class="setup-card">' +
+            '<h2>🔗 打开已有房间</h2>' +
+            '<p class="desc">粘贴 TA 发给你的完整链接，或者房间 ID。</p>' +
+            '<div class="field">' +
+              '<label>分享链接 / 房间 ID</label>' +
+              '<input type="text" id="setupJoinInput" placeholder="https://... 或 abc123" autocomplete="off">' +
+            '</div>' +
+            '<div class="actions">' +
+              '<button class="btn primary" id="btnJoin">打开房间</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<p class="foot">数据同步依赖免费公共存储 · 仅用于两个人的小互动</p>' +
+      '</div>';
+
+    document.getElementById('btnCreateCloud').addEventListener('click', function () {
+      const pwd = document.getElementById('setupPassword').value.trim();
+      if (pwd.length < 4) { toast('密码至少 4 位'); return; }
+      createRoom(pwd, 'cloud');
+    });
+
+    document.getElementById('btnCreateLocal').addEventListener('click', function () {
+      const pwd = document.getElementById('setupPassword').value.trim();
+      if (pwd.length < 4) { toast('密码至少 4 位'); return; }
+      createRoom(pwd, 'local');
+    });
+
+    document.getElementById('btnJoin').addEventListener('click', function () {
+      const input = document.getElementById('setupJoinInput').value.trim();
+      if (!input) { toast('请输入链接或房间 ID'); return; }
+      const parsed = parseRoomInput(input);
+      if (!parsed) { toast('无法识别，请检查链接'); return; }
+      location.href = location.pathname + '?room=' + encodeURIComponent(parsed.room) + '&bk=' + parsed.bk;
+    });
+  }
+
+  function parseRoomInput(input) {
+    input = input.trim();
+    if (!input) return null;
+    if (input.indexOf('room=') !== -1) {
+      const m = input.match(/[?&]room=([^&]+)/);
+      const b = input.match(/[?&]bk=([^&]+)/);
+      if (m) return { room: decodeURIComponent(m[1]), bk: b ? b[1] : 'js' };
+    }
+    if (input.indexOf(':') !== -1) {
+      const parts = input.split(':');
+      return { room: parts[1], bk: parts[0] };
+    }
+    return { room: input, bk: 'js' };
+  }
+
+  function createRoom(password, mode) {
+    const hash = simpleHash(password);
+    const data = {
+      version: 1,
+      content: DEFAULT_CONTENT.slice(),
+      gifts: deepCopy(DEFAULT_GIFTS),
+      opened: {},
+      seenRewards: [],
+      ownerKeyHash: hash,
+      updatedAt: Date.now()
+    };
+
+    if (mode === 'local') {
+      localStorage.setItem(LS_PREFIX + 'data_local', JSON.stringify(data));
+      localStorage.setItem(LS_PREFIX + 'owner_local', hash);
+      location.href = location.pathname + '?room=local&bk=local';
+      return;
+    }
+
+    toast('正在创建房间…');
+    Cloud.create(data).then(function (res) {
+      localStorage.setItem(LS_PREFIX + 'owner_' + res.id, hash);
+      const url = location.pathname + '?room=' + encodeURIComponent(res.id) + '&bk=' + res.backend;
+      location.href = url;
+    }).catch(function (e) {
+      console.error(e);
+      toast('云端创建失败，建议先用本地试用');
+    });
+  }
+
+  /* =========================================================
+     主界面渲染
+     ========================================================= */
+  function renderMain() {
+    if (!state.data) { renderLoading(); return; }
+    const d = state.data;
+    const today = todayOpenedCount();
+    const days = activeDays();
+    const opened = totalOpened();
+
+    const isOwner = state.isOwner;
+    const shareUrl = location.origin + location.pathname + '?room=' + encodeURIComponent(state.roomId) + '&bk=' + state.backend;
+
+    /* ---- 头部 ---- */
+    let toolbarHtml = '';
+    if (isOwner) {
+      toolbarHtml =
+        '<div class="toolbar">' +
+          '<span class="role-pill owner">👑 主人</span>' +
+          '<button class="btn ghost small" id="btnCopyShare">🔗 复制分享链接</button>' +
+          '<button class="btn ghost small" id="btnEdit">✏️ 编辑</button>' +
+          '<button class="btn ghost small" id="btnReset">🔄 重置</button>' +
+        '</div>';
+    } else {
+      toolbarHtml =
+        '<div class="toolbar">' +
+          '<span class="role-pill guest">💬 访客</span>' +
+          '<button class="btn ghost small" id="btnBeOwner">🔑 我是主人</button>' +
+        '</div>';
+    }
+
+    /* ---- 分享条 ---- */
+    const shareBarHtml = isOwner
+      ? '<div class="share-bar">' +
+          '<span class="label">分享给 TA：</span>' +
+          '<span class="link">' + escapeHtml(shareUrl) + '</span>' +
+          '<button class="btn tiny ghost" id="btnCopyShare2">复制</button>' +
+        '</div>'
+      : '';
+
+    /* ---- 统计 ---- */
+    const syncCls = state.lastSyncOk ? '' : ' off';
+    const statsHtml =
+      '<div class="stats">' +
+        (isOwner
+          ? '<div class="stat">对方已拆 <b>' + opened + '</b> / ' + TOTAL + '</div>'
+          : '<div class="stat">今日已拆 <b>' + today + '</b> / ' + DAILY_LIMIT + '</div>') +
+        '<div class="stat">坚持了 <b>' + days + '</b> 天</div>' +
+        '<div class="stat"><span class="sync-dot' + syncCls + '"></span>' + (state.lastSyncOk ? '已同步' : '同步中断') + '</div>' +
+      '</div>';
+
+    /* ---- 礼物 ---- */
+    let rewardsHtml = '<div class="rewards">';
+    REWARD_DAYS.forEach(function (day) {
+      const unlocked = days >= day;
+      const g = d.gifts[day] || {};
+      const text = g.text || '';
+      const image = g.image || '';
+      let descHtml;
+      if (unlocked) {
+        descHtml = escapeHtml(text);
+      } else {
+        descHtml = '再坚持 ' + (day - days) + ' 天解锁';
+      }
+      rewardsHtml +=
+        '<div class="reward' + (unlocked ? ' unlocked' : '') + '">' +
+          '<div class="badge">' + (unlocked ? '🎁' : '🔒') + '</div>' +
+          '<div class="r-title">第 ' + day + ' 天</div>' +
+          '<div class="r-desc">' + descHtml + '</div>' +
+          (unlocked && image ? '<img src="' + escapeHtml(image) + '" alt="礼物图片" onerror="this.style.display=\'none\'">' : '') +
+        '</div>';
+    });
+    rewardsHtml += '</div>';
+
+    /* ---- 卡片 ---- */
+    let gridHtml = '<div class="grid">';
+    for (let i = 0; i < TOTAL; i++) {
+      gridHtml += renderCard(i, isOwner, today);
+    }
+    gridHtml += '</div>';
+
+    appEl.innerHTML =
+      '<div class="page">' +
+        '<div class="topbar">' +
+          '<div class="brand">' +
+            '<h1>多了解你亿点点</h1>' +
+            '<div class="sub">每天翻开 2 张小纸条 · 慢慢了解彼此</div>' +
+          '</div>' +
+          toolbarHtml +
+        '</div>' +
+        shareBarHtml +
+        statsHtml +
+        rewardsHtml +
+        gridHtml +
+        '<p class="foot">数据会实时同步 · 刷新或稍等片刻即可看到对方的新留言</p>' +
+      '</div>';
+
+    bindMainEvents();
+  }
+
+  function renderCard(i, isOwner, today) {
+    const d = state.data;
+    const rec = d.opened[i];
+    const content = d.content[i] || '（这一条还没写内容）';
+    const numLabel = 'No.' + pad2(i + 1);
+
+    /* ---------- 主人视角 ---------- */
+    if (isOwner) {
+      if (!rec) {
+        return '<div class="card future" data-idx="' + i + '">' +
+            '<div class="card-top"><span class="num">' + numLabel + '</span></div>' +
+            '<p class="content">' + escapeHtml(content) + '</p>' +
+            '<div class="future-tag">对方还没看到这条</div>' +
+          '</div>';
+      }
+      const dateLabel = rec.date.slice(5).replace('-', '/');
+      let notesHtml = '';
+      if (rec.guestComment) {
+        notesHtml += '<div class="guest-note"><span class="who">💬 对方看到后说</span>' + escapeHtml(rec.guestComment) + '</div>';
+      }
+      if (rec.guestShare) {
+        notesHtml += '<div class="guest-note"><span class="who">✨ 对方分享的小事</span>' + escapeHtml(rec.guestShare) + '</div>';
+      }
+      return '<div class="card opened" data-idx="' + i + '">' +
+          '<div class="card-top">' +
+            '<span class="num">' + numLabel + '</span>' +
+            '<span class="date">' + dateLabel + ' 拆开</span>' +
+          '</div>' +
+          '<p class="content">' + escapeHtml(content) + '</p>' +
+          notesHtml +
+          '<div class="field">' +
+            '<label>✍️ 我的回应（对方能看到）</label>' +
+            '<textarea rows="2" data-idx="' + i + '" data-field="ownerReply" placeholder="想对 TA 说的话…">' + escapeHtml(rec.ownerReply || '') + '</textarea>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* ---------- 访客视角 ---------- */
+    if (rec) {
+      const dateLabel = rec.date.slice(5).replace('-', '/');
+      let ownerHtml = '';
+      if (rec.ownerReply) {
+        ownerHtml = '<div class="owner-note"><span class="who">💌 主人的回应</span>' + escapeHtml(rec.ownerReply) + '</div>';
+      }
+      return '<div class="card opened" data-idx="' + i + '">' +
+          '<div class="card-top">' +
+            '<span class="num">' + numLabel + '</span>' +
+            '<span class="date">' + dateLabel + ' 拆开</span>' +
+          '</div>' +
+          '<p class="content">' + escapeHtml(content) + '</p>' +
+          ownerHtml +
+          '<div class="field">' +
+            '<label>💬 你的想法</label>' +
+            '<textarea rows="2" data-idx="' + i + '" data-field="guestComment" placeholder="看到这条，你想说点什么…">' + escapeHtml(rec.guestComment || '') + '</textarea>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label>✨ 我也分享一件小事</label>' +
+            '<textarea rows="2" data-idx="' + i + '" data-field="guestShare" placeholder="那关于我呢…">' + escapeHtml(rec.guestShare || '') + '</textarea>' +
+          '</div>' +
+        '</div>';
+    }
+
+    if (today >= DAILY_LIMIT) {
+      return '<div class="card locked" data-idx="' + i + '">' +
+          '<div class="card-top"><span class="num">' + numLabel + '</span></div>' +
+          '<div class="lock">🔒</div>' +
+          '<div class="hint">今天的 ' + DAILY_LIMIT + ' 条已经拆完啦<br>明天再来拆～</div>' +
+        '</div>';
+    }
+
+    return '<div class="card closed" data-idx="' + i + '">' +
+        '<div class="card-top"><span class="num">' + numLabel + '</span></div>' +
+        '<div class="seal">✉️</div>' +
+        '<div class="hint">点开看看</div>' +
+      '</div>';
+  }
+
+  /* =========================================================
+     主界面事件绑定
+     ========================================================= */
+  function bindMainEvents() {
+    /* 复制分享链接 */
+    ['btnCopyShare', 'btnCopyShare2'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('click', function () {
+        const url = location.origin + location.pathname + '?room=' + encodeURIComponent(state.roomId) + '&bk=' + state.backend;
+        copyText(url).then(function () { toast('链接已复制，发给 TA 吧 💌'); })
+          .catch(function () { toast('复制失败，请手动复制'); });
+      });
+    });
+
+    /* 编辑 / 重置 */
+    const btnEdit = document.getElementById('btnEdit');
+    if (btnEdit) btnEdit.addEventListener('click', openEditor);
+    const btnReset = document.getElementById('btnReset');
+    if (btnReset) btnReset.addEventListener('click', handleReset);
+
+    /* 访客 → 主人身份验证 */
+    const btnBeOwner = document.getElementById('btnBeOwner');
+    if (btnBeOwner) btnBeOwner.addEventListener('click', promptOwnerLogin);
+
+    /* 卡片点击拆开 */
+    appEl.querySelectorAll('.card.closed').forEach(function (el) {
+      el.addEventListener('click', function () {
+        const idx = parseInt(el.dataset.idx, 10);
+        openCard(idx);
+      });
+    });
+
+    /* 输入框绑定 */
+    appEl.querySelectorAll('textarea[data-idx][data-field]').forEach(function (ta) {
+      const idx = parseInt(ta.dataset.idx, 10);
+      const field = ta.dataset.field;
+      let timer = null;
+      ta.addEventListener('input', function () {
+        if (!state.data.opened[idx]) return;
+        state.data.opened[idx][field] = ta.value;
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          saveField(idx, field, ta.value);
+        }, 1100);
+      });
+    });
+  }
+
+  function saveField(idx, field, value) {
+    commit(function (latest) {
+      if (!latest.opened[idx]) {
+        latest.opened[idx] = { date: todayKey(), ts: Date.now() };
+      }
+      latest.opened[idx][field] = value;
+    }, { render: false }).catch(function () {});
+  }
+
+  /* =========================================================
+     拆开卡片
+     ========================================================= */
+  function openCard(idx) {
+    if (!state.data || state.data.opened[idx]) return;
+    if (todayOpenedCount() >= DAILY_LIMIT) {
+      toast('今天的 ' + DAILY_LIMIT + ' 条已经拆完啦，明天再来～');
+      return;
+    }
+
+    const record = {
+      date: todayKey(),
+      ts: Date.now(),
+      guestComment: '',
+      guestShare: '',
+      ownerReply: ''
+    };
+
+    /* 先本地更新，立即渲染 */
+    state.data.opened[idx] = record;
+    render();
+
+    const el = appEl.querySelector('.card[data-idx="' + idx + '"]');
+    if (el) {
+      el.classList.add('pop');
+      if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    /* 再云端提交 */
+    commit(function (latest) {
+      if (!latest.opened[idx]) latest.opened[idx] = record;
+    }).then(function () {
+      setTimeout(checkRewards, 400);
+    }).catch(function () {});
+  }
+
+  /* =========================================================
+     主人登录
+     ========================================================= */
+  function promptOwnerLogin() {
+    openModal(
+      '<div class="modal-box">' +
+        '<h2>🔑 验证主人身份</h2>' +
+        '<p class="sub">输入创建房间时设置的密码。</p>' +
+        '<input type="password" id="ownerPwdInput" placeholder="主人密码" autocomplete="current-password">' +
+        '<div class="modal-actions">' +
+          '<button class="btn ghost" data-act="cancel">取消</button>' +
+          '<button class="btn primary" data-act="ok">验证</button>' +
+        '</div>' +
+      '</div>',
+      function (box) {
+        const input = box.querySelector('#ownerPwdInput');
+        input.focus();
+        function submit() {
+          const pwd = input.value.trim();
+          if (!pwd) { toast('请输入密码'); return; }
+          const hash = simpleHash(pwd);
+          if (hash === state.data.ownerKeyHash) {
+            state.isOwner = true;
+            localStorage.setItem(LS_PREFIX + 'owner_' + state.roomId, hash);
+            closeModal();
+            render();
+            toast('验证通过 👑');
+          } else {
+            toast('密码不对哦');
+            input.select();
+          }
+        }
+        box.querySelector('[data-act="ok"]').addEventListener('click', submit);
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') submit();
+        });
+      }
+    );
+  }
+
+  /* =========================================================
+     编辑面板
+     ========================================================= */
+  function openEditor() {
+    if (!state.isOwner) return;
+    const d = state.data;
+    const rows = [];
+    for (let i = 0; i < TOTAL; i++) {
+      rows.push(
+        '<div class="edit-row">' +
+          '<span class="num">' + pad2(i + 1) + '</span>' +
+          '<textarea rows="2" data-edit="' + i + '">' + escapeHtml(d.content[i] || '') + '</textarea>' +
+        '</div>'
+      );
+    }
+    const giftRows = REWARD_DAYS.map(function (day) {
+      const g = d.gifts[day] || { text: '', image: '' };
+      return '<div class="gift-edit">' +
+          '<div class="g-title">第 ' + day + ' 天礼物</div>' +
+          '<input type="text" data-gift-text="' + day + '" value="' + escapeHtml(g.text || '') + '" placeholder="礼物描述文字">' +
+          '<input type="text" data-gift-image="' + day + '" value="' + escapeHtml(g.image || '') + '" placeholder="图片链接（可选，例如 https://.../photo.jpg）">' +
+        '</div>';
+    }).join('');
+
+    openModal(
+      '<div class="modal-box wide">' +
+        '<h2>✏️ 编辑我的 20 件事</h2>' +
+        '<p class="sub">改完后点保存，对方那边会自动同步。</p>' +
+        '<div class="edit-list">' + rows.join('') + '</div>' +
+        '<h3 class="edit-h3">🎁 礼物设置</h3>' +
+        '<p class="sub" style="margin-bottom:12px;">图片可以填一个可公开访问的图片链接（图床 / 相册外链）。</p>' +
+        giftRows +
+        '<div class="modal-actions">' +
+          '<button class="btn ghost" data-act="cancel">取消</button>' +
+          '<button class="btn primary" data-act="save">保存</button>' +
+        '</div>' +
+      '</div>',
+      function (box) {
+        box.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+        box.querySelector('[data-act="save"]').addEventListener('click', function () {
+          const newContent = [];
+          box.querySelectorAll('[data-edit]').forEach(function (ta) {
+            const idx = parseInt(ta.dataset.edit, 10);
+            newContent[idx] = ta.value.trim() || '（第 ' + (idx + 1) + ' 件事还没写）';
+          });
+          const newGifts = {};
+          REWARD_DAYS.forEach(function (day) {
+            const t = box.querySelector('[data-gift-text="' + day + '"]').value.trim();
+            const img = box.querySelector('[data-gift-image="' + day + '"]').value.trim();
+            newGifts[day] = { text: t, image: img };
+          });
+
+          commit(function (latest) {
+            latest.content = newContent;
+            latest.gifts = newGifts;
+          }).then(function () {
+            closeModal();
+            toast('已保存 ✅');
+          }).catch(function () {});
+        });
+      }
+    );
+  }
+
+  /* =========================================================
+     重置
+     ========================================================= */
+  function handleReset() {
+    if (!state.isOwner) return;
+    openModal(
+      '<div class="modal-box">' +
+        '<h2>🔄 重置房间</h2>' +
+        '<p class="sub">这会清空所有拆开的纸条、留言和礼物进度，但保留你写的 20 件事。确定吗？</p>' +
+        '<div class="modal-actions">' +
+          '<button class="btn ghost" data-act="cancel">取消</button>' +
+          '<button class="btn primary" data-act="ok">确定重置</button>' +
+        '</div>' +
+      '</div>',
+      function (box) {
+        box.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+        box.querySelector('[data-act="ok"]').addEventListener('click', function () {
+          commit(function (latest) {
+            latest.opened = {};
+            latest.seenRewards = [];
+          }).then(function () {
+            closeModal();
+            toast('已重置 🌱');
+          }).catch(function () {});
+        });
+      }
+    );
+  }
+
+  /* =========================================================
+     奖励检查
+     ========================================================= */
+  function checkRewards() {
+    if (!state.data) return;
+    const days = activeDays();
+    for (let i = 0; i < REWARD_DAYS.length; i++) {
+      const day = REWARD_DAYS[i];
+      if (days >= day && state.data.seenRewards.indexOf(day) === -1) {
+        state.data.seenRewards.push(day);
+        commit(function (latest) {
+          if (latest.seenRewards.indexOf(day) === -1) {
+            latest.seenRewards.push(day);
+          }
+        }, { render: false }).catch(function () {});
+        showRewardModal(day);
+        return;
+      }
+    }
+  }
+
+  function showRewardModal(day) {
+    const g = (state.data.gifts && state.data.gifts[day]) || {};
+    const text = g.text || '一份小礼物';
+    const image = g.image || '';
+    openModal(
+      '<div class="modal-box reward-box">' +
+        '<div class="emoji">🎉</div>' +
+        '<h2>坚持到第 ' + day + ' 天啦！</h2>' +
+        '<p class="sub">说到做到，这是一份给你的小礼物：</p>' +
+        '<div class="gift-text">' + escapeHtml(text) + '</div>' +
+        (image ? '<img class="gift-img" src="' + escapeHtml(image) + '" alt="礼物图片" onerror="this.style.display=\'none\'">' : '') +
+        '<div class="modal-actions center">' +
+          '<button class="btn primary" data-act="ok">好耶，收下！</button>' +
+        '</div>' +
+      '</div>',
+      function (box) {
+        box.querySelector('[data-act="ok"]').addEventListener('click', function () {
+          closeModal();
+          setTimeout(checkRewards, 300);
+        });
+      }
+    );
+  }
+
+  /* =========================================================
+     弹窗工具
+     ========================================================= */
+  const modalRoot = document.getElementById('modalRoot');
+  let modalCloser = null;
+
+  function openModal(html, afterFn) {
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    mask.innerHTML = html;
+    modalRoot.appendChild(mask);
+    modalCloser = function () { mask.remove(); modalCloser = null; };
+    mask.addEventListener('click', function (e) {
+      if (e.target === mask) closeModal();
+    });
+    if (afterFn) afterFn(mask);
+    return mask;
+  }
+  function closeModal() {
+    if (modalCloser) modalCloser();
+  }
+
+  /* =========================================================
+     复制工具
+     ========================================================= */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok ? resolve() : reject(new Error('copy failed'));
+      } catch (e) {
+        document.body.removeChild(ta);
+        reject(e);
+      }
+    });
+  }
+
+  /* =========================================================
+     轮询同步
+     ========================================================= */
+  function startPolling() {
+    stopPolling();
+    state.pollTimer = setInterval(syncOnce, POLL_MS);
+    document.addEventListener('visibilitychange', onVisibility);
+  }
+  function stopPolling() {
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    document.removeEventListener('visibilitychange', onVisibility);
+  }
+  function onVisibility() {
+    if (!document.hidden) syncOnce();
+  }
+
+  function syncOnce() {
+    if (!state.roomId || state.loading) return;
+    if (document.hidden) return;
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'TEXTAREA') return;
+
+    Cloud.read(state.roomId, state.backend).then(function (fresh) {
+      if (!fresh || typeof fresh !== 'object') return;
+      if (fresh.updatedAt === state.data.updatedAt) {
+        if (!state.lastSyncOk) { state.lastSyncOk = true; render(); }
+        return;
+      }
+      /* 保留本地正在编辑的 textarea 内容（简单处理：如果焦点在 textarea 就跳过）
+         这里已经检查过了，直接替换 */
+      state.data = fresh;
+      state.lastSyncOk = true;
+      render();
+      checkRewards();
+    }).catch(function (e) {
+      console.warn('同步失败', e);
+      if (state.lastSyncOk) {
+        state.lastSyncOk = false;
+        render();
+      }
+    });
+  }
+
+  /* =========================================================
+     初始化
+     ========================================================= */
+  function init() {
+    const params = new URLSearchParams(location.search);
+    const room = params.get('room');
+    const bk = params.get('bk');
+
+    if (!room) {
+      state.pageMode = 'setup';
+      render();
+      return;
+    }
+
+    state.roomId = room;
+    state.backend = bk || 'js';
+    state.pageMode = 'main';
+    state.loading = true;
+    render();
+
+    Cloud.read(room, state.backend).then(function (data) {
+      if (!data || typeof data !== 'object') throw new Error('房间数据格式不正确');
+      /* 兼容旧数据 */
+      if (!data.content) data.content = DEFAULT_CONTENT.slice();
+      if (!data.gifts) data.gifts = deepCopy(DEFAULT_GIFTS);
+      if (!data.opened) data.opened = {};
+      if (!data.seenRewards) data.seenRewards = [];
+      if (!data.updatedAt) data.updatedAt = Date.now();
+
+      state.data = data;
+      state.loading = false;
+
+      /* 主人身份 */
+      const stored = localStorage.getItem(LS_PREFIX + 'owner_' + room);
+      if (stored && stored === data.ownerKeyHash) {
+        state.isOwner = true;
+      }
+
+      render();
+      startPolling();
+      setTimeout(checkRewards, 600);
+    }).catch(function (e) {
+      console.error(e);
+      state.loading = false;
+      state.error = '房间加载失败：' + (e && e.message ? e.message : e) +
+        '\n\n可能原因：\n1. 链接不完整或被截断\n2. 免费存储服务暂时不可用\n3. 网络问题\n\n请让主人重新发送一次分享链接。';
+      render();
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
