@@ -340,120 +340,52 @@
   }
 
   /* =========================================================
-     云存储层（多后端自动容错）
+     🔥 核心：JSONBin 云存储层
      ========================================================= */
-  const Backends = {
-    js: {
-      create: function (data) {
-        return fetch('https://jsonstorage.net/api/items', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).then(function (r) {
-          if (!r.ok) throw new Error('jsonstorage 创建失败 HTTP ' + r.status);
-          return r.json();
-        }).then(function (j) {
-          const id = j.id || (j.uri ? String(j.uri).split('/').pop() : null);
-          if (!id) throw new Error('jsonstorage 未返回 id');
-          return id;
-        });
-      },
-      read: function (id) {
-        return fetch('https://jsonstorage.net/api/items/' + id, {
-          headers: { 'Accept': 'application/json' }
-        }).then(function (r) {
-          if (!r.ok) throw new Error('jsonstorage 读取失败 HTTP ' + r.status);
-          return r.json();
-        });
-      },
-      update: function (id, data) {
-        return fetch('https://jsonstorage.net/api/items/' + id, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).then(function (r) {
-          if (!r.ok) throw new Error('jsonstorage 保存失败 HTTP ' + r.status);
-        });
-      }
-    },
-    ec: {
-      create: function (data) {
-        return fetch('https://api.extendsclass.com/json-storage/bin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).then(function (r) {
-          if (!r.ok) throw new Error('extendsclass 创建失败 HTTP ' + r.status);
-          return r.json();
-        }).then(function (j) {
-          if (!j.id) throw new Error('extendsclass 未返回 id');
-          return j.id;
-        });
-      },
-      read: function (id) {
-        return fetch('https://api.extendsclass.com/json-storage/bin/' + id, {
-          headers: { 'Accept': 'application/json' }
-        }).then(function (r) {
-          if (!r.ok) throw new Error('extendsclass 读取失败 HTTP ' + r.status);
-          return r.json();
-        });
-      },
-      update: function (id, data) {
-        return fetch('https://api.extendsclass.com/json-storage/bin/' + id, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).then(function (r) {
-          if (!r.ok) throw new Error('extendsclass 保存失败 HTTP ' + r.status);
-        });
-      }
-    },
-    local: {
-      create: function (data) {
-        localStorage.setItem(LS_PREFIX + 'data_local', JSON.stringify(data));
-        return Promise.resolve('local');
-      },
-      read: function () {
-        const s = localStorage.getItem(LS_PREFIX + 'data_local');
-        if (!s) throw new Error('本地数据不存在');
-        return Promise.resolve(JSON.parse(s));
-      },
-      update: function (id, data) {
-        localStorage.setItem(LS_PREFIX + 'data_local', JSON.stringify(data));
-        return Promise.resolve();
-      }
-    }
-  };
+  const JSONBIN_MASTER_KEY = '$2a$10$CiGubO4lZxqf92zAHXYsw.bJbiOcLQFCgH9SfWxwXdEnBGTlo4FGi';
+  const JSONBIN_ACCESS_KEY = '$2a$10$FHUL2nunv2Le0C3KVnYk9.oyNf/VKY2ALHJGbf.ykMbU3UmiFuJZu';
+  const JSONBIN_URL = 'https://api.jsonbin.io/v3/b';
 
   const Cloud = {
     create: function (data) {
-      const keys = ['js', 'ec'];
-      const errors = [];
-      let i = 0;
-      function next() {
-        if (i >= keys.length) {
-          return Promise.reject(new Error('云端服务暂不可用：\n' + errors.join('\n')));
-        }
-        const key = keys[i++];
-        return Backends[key].create(data).then(function (id) {
-          return { id: id, backend: key };
-        }).catch(function (e) {
-          console.warn('创建后端失败', key, e);
-          errors.push(key + ': ' + e.message);
-          return next();
-        });
-      }
-      return next();
+      return fetch(JSONBIN_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': JSONBIN_MASTER_KEY,
+          'X-Bin-Private': 'false'
+        },
+        body: JSON.stringify(data)
+      }).then(function (r) {
+        if (!r.ok) throw new Error('JSONBin 创建失败 HTTP ' + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j.metadata || !j.metadata.id) throw new Error('JSONBin 未返回房间ID');
+        return { id: j.metadata.id, backend: 'jsonbin' };
+      });
     },
     read: function (id, backend) {
-      const bk = Backends[backend];
-      if (!bk) return Promise.reject(new Error('未知存储后端 ' + backend));
-      return bk.read(id);
+      return fetch(JSONBIN_URL + '/' + id + '/latest', {
+        headers: { 'X-Access-Key': JSONBIN_ACCESS_KEY }
+      }).then(function (r) {
+        if (!r.ok) throw new Error('JSONBin 读取失败 HTTP ' + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (!j.record) throw new Error('JSONBin 数据格式错误');
+        return j.record;
+      });
     },
     update: function (id, backend, data) {
-      const bk = Backends[backend];
-      if (!bk) return Promise.reject(new Error('未知存储后端 ' + backend));
-      return bk.update(id, data);
+      return fetch(JSONBIN_URL + '/' + id, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': JSONBIN_MASTER_KEY
+        },
+        body: JSON.stringify(data)
+      }).then(function (r) {
+        if (!r.ok) throw new Error('JSONBin 保存失败 HTTP ' + r.status);
+      });
     }
   };
 
@@ -469,7 +401,7 @@
     error: null,
     pollTimer: null,
     lastSyncOk: true,
-    pageMode: 'setup' // setup | main
+    pageMode: 'setup'
   };
 
   let writeChain = Promise.resolve();
@@ -575,8 +507,8 @@
               '<button class="btn ghost" id="btnCreateLocal">📱 先在本地试用</button>' +
             '</div>' +
             (isFile
-              ? '<p class="local-hint">⚠️ 你正在用本地文件打开，云端服务可能被浏览器拦截。建议用「本地试用」或部署到 GitHub Pages / Vercel 后再创建云端房间。</p>'
-              : '<p class="local-hint">云端数据会存储在第三方免费 JSON 服务上，仅用于两个人的小互动，请勿放敏感信息。</p>') +
+              ? '<p class="local-hint">⚠️ 你正在用本地文件打开，云端服务可能被浏览器拦截。建议部署到 GitHub Pages 后再创建云端房间。</p>'
+              : '<p class="local-hint">云端数据会实时同步，仅用于两个人的小互动，请勿放敏感信息。</p>') +
           '</div>' +
           '<div class="setup-card">' +
             '<h2>🔗 打开已有房间</h2>' +
@@ -590,7 +522,7 @@
             '</div>' +
           '</div>' +
         '</div>' +
-        '<p class="foot">数据同步依赖免费公共存储 · 仅用于两个人的小互动</p>' +
+        '<p class="foot">数据同步依赖 JSONBin 服务 · 仅用于两个人的小互动</p>' +
       '</div>';
 
     document.getElementById('btnCreateCloud').addEventListener('click', function () {
@@ -620,13 +552,13 @@
     if (input.indexOf('room=') !== -1) {
       const m = input.match(/[?&]room=([^&]+)/);
       const b = input.match(/[?&]bk=([^&]+)/);
-      if (m) return { room: decodeURIComponent(m[1]), bk: b ? b[1] : 'js' };
+      if (m) return { room: decodeURIComponent(m[1]), bk: b ? b[1] : 'jsonbin' };
     }
     if (input.indexOf(':') !== -1) {
       const parts = input.split(':');
       return { room: parts[1], bk: parts[0] };
     }
-    return { room: input, bk: 'js' };
+    return { room: input, bk: 'jsonbin' };
   }
 
   function createRoom(password, mode) {
@@ -648,14 +580,14 @@
       return;
     }
 
-    toast('正在创建房间…');
+    toast('正在创建云端房间…');
     Cloud.create(data).then(function (res) {
       localStorage.setItem(LS_PREFIX + 'owner_' + res.id, hash);
-      const url = location.pathname + '?room=' + encodeURIComponent(res.id) + '&bk=' + res.backend;
+      const url = location.pathname + '?room=' + encodeURIComponent(res.id) + '&bk=jsonbin';
       location.href = url;
     }).catch(function (e) {
       console.error(e);
-      toast('云端创建失败，建议先用本地试用');
+      toast('创建失败，请重试或尝试本地试用');
     });
   }
 
@@ -670,9 +602,8 @@
     const opened = totalOpened();
 
     const isOwner = state.isOwner;
-    const shareUrl = location.origin + location.pathname + '?room=' + encodeURIComponent(state.roomId) + '&bk=' + state.backend;
+    const shareUrl = location.origin + location.pathname + '?room=' + encodeURIComponent(state.roomId) + '&bk=jsonbin';
 
-    /* ---- 头部 ---- */
     let toolbarHtml = '';
     if (isOwner) {
       toolbarHtml =
@@ -690,7 +621,6 @@
         '</div>';
     }
 
-    /* ---- 分享条 ---- */
     const shareBarHtml = isOwner
       ? '<div class="share-bar">' +
           '<span class="label">分享给 TA：</span>' +
@@ -699,7 +629,6 @@
         '</div>'
       : '';
 
-    /* ---- 统计 ---- */
     const syncCls = state.lastSyncOk ? '' : ' off';
     const statsHtml =
       '<div class="stats">' +
@@ -710,7 +639,6 @@
         '<div class="stat"><span class="sync-dot' + syncCls + '"></span>' + (state.lastSyncOk ? '已同步' : '同步中断') + '</div>' +
       '</div>';
 
-    /* ---- 礼物 ---- */
     let rewardsHtml = '<div class="rewards">';
     REWARD_DAYS.forEach(function (day) {
       const unlocked = days >= day;
@@ -733,7 +661,6 @@
     });
     rewardsHtml += '</div>';
 
-    /* ---- 卡片 ---- */
     let gridHtml = '<div class="grid">';
     for (let i = 0; i < TOTAL; i++) {
       gridHtml += renderCard(i, isOwner, today);
@@ -765,7 +692,6 @@
     const content = d.content[i] || '（这一条还没写内容）';
     const numLabel = 'No.' + pad2(i + 1);
 
-    /* ---------- 主人视角 ---------- */
     if (isOwner) {
       if (!rec) {
         return '<div class="card future" data-idx="' + i + '">' +
@@ -796,7 +722,6 @@
         '</div>';
     }
 
-    /* ---------- 访客视角 ---------- */
     if (rec) {
       const dateLabel = rec.date.slice(5).replace('-', '/');
       let ownerHtml = '';
@@ -840,28 +765,24 @@
      主界面事件绑定
      ========================================================= */
   function bindMainEvents() {
-    /* 复制分享链接 */
     ['btnCopyShare', 'btnCopyShare2'].forEach(function (id) {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('click', function () {
-        const url = location.origin + location.pathname + '?room=' + encodeURIComponent(state.roomId) + '&bk=' + state.backend;
+        const url = location.origin + location.pathname + '?room=' + encodeURIComponent(state.roomId) + '&bk=jsonbin';
         copyText(url).then(function () { toast('链接已复制，发给 TA 吧 💌'); })
           .catch(function () { toast('复制失败，请手动复制'); });
       });
     });
 
-    /* 编辑 / 重置 */
     const btnEdit = document.getElementById('btnEdit');
     if (btnEdit) btnEdit.addEventListener('click', openEditor);
     const btnReset = document.getElementById('btnReset');
     if (btnReset) btnReset.addEventListener('click', handleReset);
 
-    /* 访客 → 主人身份验证 */
     const btnBeOwner = document.getElementById('btnBeOwner');
     if (btnBeOwner) btnBeOwner.addEventListener('click', promptOwnerLogin);
 
-    /* 卡片点击拆开 */
     appEl.querySelectorAll('.card.closed').forEach(function (el) {
       el.addEventListener('click', function () {
         const idx = parseInt(el.dataset.idx, 10);
@@ -869,7 +790,6 @@
       });
     });
 
-    /* 输入框绑定 */
     appEl.querySelectorAll('textarea[data-idx][data-field]').forEach(function (ta) {
       const idx = parseInt(ta.dataset.idx, 10);
       const field = ta.dataset.field;
@@ -912,7 +832,6 @@
       ownerReply: ''
     };
 
-    /* 先本地更新，立即渲染 */
     state.data.opened[idx] = record;
     render();
 
@@ -922,7 +841,6 @@
       if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    /* 再云端提交 */
     commit(function (latest) {
       if (!latest.opened[idx]) latest.opened[idx] = record;
     }).then(function () {
@@ -1183,8 +1101,6 @@
         if (!state.lastSyncOk) { state.lastSyncOk = true; render(); }
         return;
       }
-      /* 保留本地正在编辑的 textarea 内容（简单处理：如果焦点在 textarea 就跳过）
-         这里已经检查过了，直接替换 */
       state.data = fresh;
       state.lastSyncOk = true;
       render();
@@ -1213,14 +1129,13 @@
     }
 
     state.roomId = room;
-    state.backend = bk || 'js';
+    state.backend = bk || 'jsonbin';
     state.pageMode = 'main';
     state.loading = true;
     render();
 
     Cloud.read(room, state.backend).then(function (data) {
       if (!data || typeof data !== 'object') throw new Error('房间数据格式不正确');
-      /* 兼容旧数据 */
       if (!data.content) data.content = DEFAULT_CONTENT.slice();
       if (!data.gifts) data.gifts = deepCopy(DEFAULT_GIFTS);
       if (!data.opened) data.opened = {};
@@ -1230,7 +1145,6 @@
       state.data = data;
       state.loading = false;
 
-      /* 主人身份 */
       const stored = localStorage.getItem(LS_PREFIX + 'owner_' + room);
       if (stored && stored === data.ownerKeyHash) {
         state.isOwner = true;
@@ -1243,7 +1157,7 @@
       console.error(e);
       state.loading = false;
       state.error = '房间加载失败：' + (e && e.message ? e.message : e) +
-        '\n\n可能原因：\n1. 链接不完整或被截断\n2. 免费存储服务暂时不可用\n3. 网络问题\n\n请让主人重新发送一次分享链接。';
+        '\n\n可能原因：\n1. 链接不完整\n2. 网络问题\n3. 房间数据被删除\n\n请重新创建或让主人重新发送链接。';
       render();
     });
   }
