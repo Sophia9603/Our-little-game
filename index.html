@@ -61,7 +61,7 @@
     background:linear-gradient(95deg,#ff8f6b,#ff6f91 45%,#a78bfa);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .setup-hero p{margin:0;font-size:14px;color:#9a877c;letter-spacing:.3px;}
+  .setup-hero p{margin:0; font-size:13.5px; color:#9a877c; letter-spacing:.3px; line-height:1.7; padding: 0 10px;}
   .setup-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;max-width:720px;margin:0 auto;}
   .setup-card{
     background:#fffdfa;border:1px solid #f2e5da;border-radius:18px;padding:24px;
@@ -84,7 +84,7 @@
     background:linear-gradient(95deg,#ff8f6b,#ff6f91 45%,#a78bfa);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  .brand .sub{font-size:12px;color:#b0998c;letter-spacing:.3px;}
+  .brand .sub{font-size:12px;color:#b0998c;letter-spacing:.3px;line-height:1.6; max-width: 600px;}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   .role-pill{
     display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;
@@ -93,7 +93,7 @@
   .role-pill.owner{background:#fff0e8;color:#ff7a5c;border:1px solid #ffd3be;}
   .role-pill.guest{background:#eef0ff;color:#7c6ad6;border:1px solid #dcd9f7;}
 
-  /* ---------- 访客留言板 ---------- */
+  /* ---------- 客官留言板 ---------- */
   .guest-board-toggle {
     background: #fcfaff;
     border: 1px dashed #e6e1fa;
@@ -382,6 +382,21 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
   }
 
+  // 🔥 动态引导词：把“我”换成“你”
+  function getGuestReaction(title) {
+    if (title.includes('我')) {
+      const yourTitle = title.replace(/我/g, '你');
+      return {
+        label: `✨ 那“${yourTitle}”呢？`,
+        placeholder: `关于这个，你的情况是怎样的…`
+      };
+    }
+    return {
+      label: '✨ 关于这件事，你的反应是？',
+      placeholder: '你的反应是怎样的…'
+    };
+  }
+
   /* =========================================================
      JSONBin 云存储
      ========================================================= */
@@ -465,8 +480,9 @@
   function hasInteracted() {
     if (!state.data) return false;
     const opened = Object.values(state.data.opened);
+    // 只要客官写了“那你的情况呢”（guestShare），就算互动成功
     return opened.some(rec => {
-      return rec.guestComment && rec.guestComment.trim() !== '';
+      return rec.guestShare && rec.guestShare.trim() !== '';
     });
   }
 
@@ -522,7 +538,7 @@
       '<div class="page">' +
         '<div class="setup-hero">' +
           '<h1>多了解你亿点点</h1>' +
-          '<p>每天翻开 2 个小话题，慢慢了解彼此</p>' +
+          '<p>欢迎光临！这是我的非官方使用说明书，每天最多可解锁2个，坚持有礼物噢~慢慢了解彼此吧~</p>' +
         '</div>' +
         '<div class="setup-cards">' +
           '<div class="setup-card">' +
@@ -594,7 +610,7 @@
   function createRoom(password, mode) {
     const hash = simpleHash(password);
     const data = {
-      version: 4,
+      version: 5,
       content: deepCopy(DEFAULT_CONTENT),
       gifts: deepCopy(DEFAULT_GIFTS),
       opened: {},
@@ -646,7 +662,7 @@
     } else {
       toolbarHtml =
         '<div class="toolbar">' +
-          '<span class="role-pill guest">👣 访客</span>' +
+          '<span class="role-pill guest">👣 客官</span>' +
           '<button class="btn ghost small" id="btnBeOwner">🔑 我是原住民</button>' +
         '</div>';
     }
@@ -659,7 +675,7 @@
         '</div>'
       : '';
 
-    /* ---- 访客留言板 / 原住民查看留言 ---- */
+    /* ---- 客官留言板 / 原住民查看留言 ---- */
     let guestBoardHtml = '';
     if (!isOwner) {
       const todayNote = d.guestNotes && d.guestNotes[todayKey()];
@@ -759,7 +775,7 @@
         '<div class="topbar">' +
           '<div class="brand">' +
             '<h1>多了解你亿点点</h1>' +
-            '<div class="sub">每天翻开 2 个小话题 · 慢慢了解彼此</div>' +
+            '<div class="sub">欢迎光临！这是我的非官方使用说明书，每天最多可解锁2个，坚持有礼物噢~慢慢了解彼此吧~</div>' +
           '</div>' +
           toolbarHtml +
         '</div>' +
@@ -800,8 +816,9 @@
           '</div>';
       }
       let notesHtml = '';
-      if (rec.guestComment) {
-        notesHtml += '<div class="guest-note"><span class="who">💬 访客的想法</span>' + escapeHtml(rec.guestComment) + '</div>';
+      // 原住民只能看到客官写的“那你的情况呢”
+      if (rec.guestShare) {
+        notesHtml += '<div class="guest-note"><span class="who">✨ 客官的情况/反应</span>' + escapeHtml(rec.guestShare) + '</div>';
       }
       return '<div class="card opened' + (isCollapsed ? ' collapsed' : '') + '" data-idx="' + i + '">' +
           headerHtml +
@@ -809,7 +826,7 @@
             '<p class="content">' + escapeHtml(content) + '</p>' +
             notesHtml +
             '<div class="field">' +
-              '<label>✍️ 我的回应（对方能看到）</label>' +
+              '<label>✍️ 我的回应（客官能看到）</label>' +
               '<textarea rows="2" data-idx="' + i + '" data-field="ownerReply" placeholder="想对 TA 说的话…">' + escapeHtml(rec.ownerReply || '') + '</textarea>' +
             '</div>' +
           '</div>' +
@@ -821,6 +838,8 @@
       if (rec.ownerReply) {
         ownerHtml = '<div class="owner-note"><span class="who">💌 原住民的回应</span>' + escapeHtml(rec.ownerReply) + '</div>';
       }
+      
+      const reaction = getGuestReaction(title);
 
       return '<div class="card opened' + (isCollapsed ? ' collapsed' : '') + '" data-idx="' + i + '">' +
           headerHtml +
@@ -828,8 +847,8 @@
             '<p class="content">' + escapeHtml(content) + '</p>' +
             ownerHtml +
             '<div class="field">' +
-              '<label>💬 你的想法</label>' +
-              '<textarea rows="2" data-idx="' + i + '" data-field="guestComment" placeholder="看到这条，你想说点什么…">' + escapeHtml(rec.guestComment || '') + '</textarea>' +
+              '<label>' + reaction.label + '</label>' +
+              '<textarea rows="2" data-idx="' + i + '" data-field="guestShare" placeholder="' + reaction.placeholder + '">' + escapeHtml(rec.guestShare || '') + '</textarea>' +
             '</div>' +
             '<button class="btn primary small" style="margin-top:12px;width:100%" data-send="' + i + '">发送给 TA</button>' +
           '</div>' +
@@ -910,12 +929,12 @@
       btn.addEventListener('click', function () {
         const idx = parseInt(this.dataset.send, 10);
         const card = this.closest('.card');
-        const commentTa = card.querySelector('[data-field="guestComment"]');
-        const cVal = commentTa ? commentTa.value : '';
+        const shareTa = card.querySelector('[data-field="guestShare"]');
+        const sVal = shareTa ? shareTa.value : '';
 
         commit(function (latest) {
           if (!latest.opened[idx]) return;
-          latest.opened[idx].guestComment = cVal;
+          latest.opened[idx].guestShare = sVal;
         }).then(function() {
           toast('已发送给 TA 💌');
           checkRewards();
@@ -983,7 +1002,7 @@
     const record = {
       date: todayKey(),
       ts: Date.now(),
-      guestComment: '',
+      guestShare: '',
       ownerReply: ''
     };
 
@@ -1189,7 +1208,7 @@
     openModal(
       '<div class="modal-box">' +
         '<h2>🔄 重置房间</h2>' +
-        '<p class="sub">这会清空所有拆开的纸条、留言、访客记录和礼物进度，但保留你写的话题内容。确定吗？</p>' +
+        '<p class="sub">这会清空所有拆开的纸条、留言、客官记录和礼物进度，但保留你写的话题内容。确定吗？</p>' +
         '<div class="modal-actions">' +
           '<button class="btn ghost" data-act="cancel">取消</button>' +
           '<button class="btn primary" data-act="ok">确定重置</button>' +
@@ -1251,7 +1270,6 @@
         '</div>' +
       '</div>',
       function (box) {
-        // 直接移除父节点，防止被全局 modalCloser 干扰
         box.querySelector('[data-act="ok"]').addEventListener('click', function () {
           const mask = box.closest('.modal-mask');
           if (mask) mask.remove();
