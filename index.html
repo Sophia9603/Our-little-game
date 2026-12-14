@@ -200,7 +200,6 @@
   .card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #f2e5da;}
   .topic-title{font-size:15px;font-weight:600;color:#514238;flex:1;}
   
-  /* 折叠后的缩小样式 */
   .card.collapsed {
     min-height: auto !important;
     padding: 10px 16px;
@@ -383,21 +382,6 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
   }
 
-  // 🔥 动态引导词：把“我”换成“你”
-  function getGuestReaction(title) {
-    if (title.includes('我')) {
-      const yourTitle = title.replace(/我/g, '你');
-      return {
-        label: `✨ 那“${yourTitle}”呢？`,
-        placeholder: `比如：${yourTitle}是怎样的…`
-      };
-    }
-    return {
-      label: '✨ 关于这件事，你的反应是？',
-      placeholder: '你的反应是怎样的…'
-    };
-  }
-
   /* =========================================================
      JSONBin 云存储
      ========================================================= */
@@ -451,7 +435,8 @@
     pollTimer: null,
     lastSyncOk: true,
     pageMode: 'setup',
-    collapsedCards: new Set()
+    collapsedCards: new Set(),
+    guestBoardOpen: false
   };
 
   let writeChain = Promise.resolve();
@@ -481,8 +466,7 @@
     if (!state.data) return false;
     const opened = Object.values(state.data.opened);
     return opened.some(rec => {
-      return (rec.guestComment && rec.guestComment.trim() !== '') || 
-             (rec.guestShare && rec.guestShare.trim() !== '');
+      return rec.guestComment && rec.guestComment.trim() !== '';
     });
   }
 
@@ -545,7 +529,7 @@
             '<h2>💛 创建我们的房间</h2>' +
             '<p class="desc">设置一个只有你知道的密码，用来保护编辑权限。创建后把链接发给 TA。</p>' +
             '<div class="field">' +
-              '<label>出题人密码</label>' +
+              '<label>原住民密码</label>' +
               '<input type="password" id="setupPassword" placeholder="至少 4 位，只有你自己知道" autocomplete="new-password">' +
             '</div>' +
             '<div class="actions">' +
@@ -654,7 +638,7 @@
     if (isOwner) {
       toolbarHtml =
         '<div class="toolbar">' +
-          '<span class="role-pill owner">👑 出题人</span>' +
+          '<span class="role-pill owner">🏡 原住民</span>' +
           '<button class="btn ghost small" id="btnCopyShare">🔗 复制分享链接</button>' +
           '<button class="btn ghost small" id="btnEdit">✏️ 编辑</button>' +
           '<button class="btn ghost small" id="btnReset">🔄 重置</button>' +
@@ -662,8 +646,8 @@
     } else {
       toolbarHtml =
         '<div class="toolbar">' +
-          '<span class="role-pill guest">💬 答题人</span>' +
-          '<button class="btn ghost small" id="btnBeOwner">🔑 我是出题人</button>' +
+          '<span class="role-pill guest">👣 访客</span>' +
+          '<button class="btn ghost small" id="btnBeOwner">🔑 我是原住民</button>' +
         '</div>';
     }
 
@@ -675,7 +659,7 @@
         '</div>'
       : '';
 
-    /* ---- 访客留言板 / 出题人查看留言 ---- */
+    /* ---- 访客留言板 / 原住民查看留言 ---- */
     let guestBoardHtml = '';
     if (!isOwner) {
       const todayNote = d.guestNotes && d.guestNotes[todayKey()];
@@ -694,7 +678,7 @@
       } else {
         guestBoardHtml =
           '<div class="guest-board-toggle" id="btnToggleGuestBoard">' +
-            '<span>💌 今天也想让我知道一点你的事？</span>' +
+            '<span id="guestBoardToggleText">💌 今天也想让我知道一点你的事？</span>' +
             '<span style="font-size:11px;color:#b0998c;">（点击展开）</span>' +
           '</div>' +
           '<div id="guestBoardContent" style="display:none;" class="guest-board">' +
@@ -817,10 +801,7 @@
       }
       let notesHtml = '';
       if (rec.guestComment) {
-        notesHtml += '<div class="guest-note"><span class="who">💬 对方看到后说</span>' + escapeHtml(rec.guestComment) + '</div>';
-      }
-      if (rec.guestShare) {
-        notesHtml += '<div class="guest-note"><span class="who">✨ 对方的状态/反应</span>' + escapeHtml(rec.guestShare) + '</div>';
+        notesHtml += '<div class="guest-note"><span class="who">💬 访客的想法</span>' + escapeHtml(rec.guestComment) + '</div>';
       }
       return '<div class="card opened' + (isCollapsed ? ' collapsed' : '') + '" data-idx="' + i + '">' +
           headerHtml +
@@ -838,10 +819,8 @@
     if (rec) {
       let ownerHtml = '';
       if (rec.ownerReply) {
-        ownerHtml = '<div class="owner-note"><span class="who">💌 出题人的回应</span>' + escapeHtml(rec.ownerReply) + '</div>';
+        ownerHtml = '<div class="owner-note"><span class="who">💌 原住民的回应</span>' + escapeHtml(rec.ownerReply) + '</div>';
       }
-      
-      const reaction = getGuestReaction(title);
 
       return '<div class="card opened' + (isCollapsed ? ' collapsed' : '') + '" data-idx="' + i + '">' +
           headerHtml +
@@ -849,12 +828,8 @@
             '<p class="content">' + escapeHtml(content) + '</p>' +
             ownerHtml +
             '<div class="field">' +
-              '<label>💬 对这件事的想法</label>' +
+              '<label>💬 你的想法</label>' +
               '<textarea rows="2" data-idx="' + i + '" data-field="guestComment" placeholder="看到这条，你想说点什么…">' + escapeHtml(rec.guestComment || '') + '</textarea>' +
-            '</div>' +
-            '<div class="field">' +
-              '<label>' + reaction.label + '</label>' +
-              '<textarea rows="2" data-idx="' + i + '" data-field="guestShare" placeholder="' + reaction.placeholder + '">' + escapeHtml(rec.guestShare || '') + '</textarea>' +
             '</div>' +
             '<button class="btn primary small" style="margin-top:12px;width:100%" data-send="' + i + '">发送给 TA</button>' +
           '</div>' +
@@ -897,7 +872,6 @@
     const btnBeOwner = document.getElementById('btnBeOwner');
     if (btnBeOwner) btnBeOwner.addEventListener('click', promptOwnerLogin);
 
-    // 拆卡片
     appEl.querySelectorAll('.card.closed').forEach(function (el) {
       el.addEventListener('click', function () {
         const idx = parseInt(el.dataset.idx, 10);
@@ -905,7 +879,6 @@
       });
     });
 
-    // 折叠卡片
     appEl.querySelectorAll('.btn-toggle').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -919,7 +892,6 @@
       });
     });
 
-    // 自动保存
     appEl.querySelectorAll('textarea[data-idx][data-field]').forEach(function (ta) {
       const idx = parseInt(ta.dataset.idx, 10);
       const field = ta.dataset.field;
@@ -934,41 +906,44 @@
       });
     });
 
-    // 访客：点击发送按钮
     appEl.querySelectorAll('button[data-send]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const idx = parseInt(this.dataset.send, 10);
         const card = this.closest('.card');
         const commentTa = card.querySelector('[data-field="guestComment"]');
-        const shareTa = card.querySelector('[data-field="guestShare"]');
-        
         const cVal = commentTa ? commentTa.value : '';
-        const sVal = shareTa ? shareTa.value : '';
 
         commit(function (latest) {
           if (!latest.opened[idx]) return;
           latest.opened[idx].guestComment = cVal;
-          latest.opened[idx].guestShare = sVal;
         }).then(function() {
           toast('已发送给 TA 💌');
-          checkRewards(); // 发送后立即检查是否要弹礼物
+          checkRewards();
         }).catch(function() {});
       });
     });
 
-    // 折叠留言板
+    // 留言板展开/收起逻辑
     const btnToggle = document.getElementById('btnToggleGuestBoard');
     if (btnToggle) {
       btnToggle.addEventListener('click', function() {
         const content = document.getElementById('guestBoardContent');
-        if (content.style.display === 'none') {
+        const textSpan = document.getElementById('guestBoardToggleText');
+        const hintSpan = this.querySelector('span:last-child');
+        
+        state.guestBoardOpen = !state.guestBoardOpen;
+        if (state.guestBoardOpen) {
           content.style.display = 'block';
-          this.style.display = 'none';
+          textSpan.textContent = '💌 收起留言板';
+          hintSpan.textContent = '（点击收起）';
+        } else {
+          content.style.display = 'none';
+          textSpan.textContent = '💌 今天也想让我知道一点你的事？';
+          hintSpan.textContent = '（点击展开）';
         }
       });
     }
 
-    // 留言板发送
     const btnSaveGuestNote = document.getElementById('btnSaveGuestNote');
     if (btnSaveGuestNote) {
       btnSaveGuestNote.addEventListener('click', function () {
@@ -994,7 +969,7 @@
       }
       latest.opened[idx][field] = value;
     }, { render: false }).then(function () {
-      checkRewards(); // 自动保存后也检查礼物
+      checkRewards();
     }).catch(function () {});
   }
 
@@ -1009,7 +984,6 @@
       date: todayKey(),
       ts: Date.now(),
       guestComment: '',
-      guestShare: '',
       ownerReply: ''
     };
 
@@ -1032,9 +1006,9 @@
   function promptOwnerLogin() {
     openModal(
       '<div class="modal-box">' +
-        '<h2>🔑 验证出题人身份</h2>' +
+        '<h2>🔑 验证原住民身份</h2>' +
         '<p class="sub">输入创建房间时设置的密码。</p>' +
-        '<input type="password" id="ownerPwdInput" placeholder="出题人密码" autocomplete="current-password">' +
+        '<input type="password" id="ownerPwdInput" placeholder="原住民密码" autocomplete="current-password">' +
         '<div class="modal-actions">' +
           '<button class="btn ghost" data-act="cancel">取消</button>' +
           '<button class="btn primary" data-act="ok">验证</button>' +
@@ -1055,7 +1029,7 @@
             localStorage.setItem(LS_PREFIX + 'owner_' + state.roomId, hash);
             closeModal();
             render();
-            toast('验证通过 👑');
+            toast('验证通过 🏡');
           } else {
             toast('密码不对哦');
             input.select();
@@ -1241,7 +1215,6 @@
     if (!state.data) return;
     const days = activeDays();
     
-    // 必须至少有互动，才能解锁礼物
     if (!hasInteracted()) return;
 
     const rewardDays = Object.keys(state.data.gifts).map(Number).sort((a,b)=>a-b);
@@ -1278,8 +1251,10 @@
         '</div>' +
       '</div>',
       function (box) {
+        // 直接移除父节点，防止被全局 modalCloser 干扰
         box.querySelector('[data-act="ok"]').addEventListener('click', function () {
-          closeModal();
+          const mask = box.closest('.modal-mask');
+          if (mask) mask.remove();
           setTimeout(checkRewards, 300);
         });
       }
@@ -1412,7 +1387,7 @@
       console.error(e);
       state.loading = false;
       state.error = '房间加载失败：' + (e && e.message ? e.message : e) +
-        '\n\n可能原因：\n1. 链接不完整\n2. 网络问题\n3. 房间数据被删除\n\n请重新创建或让出题人重新发送链接。';
+        '\n\n可能原因：\n1. 链接不完整\n2. 网络问题\n3. 房间数据被删除\n\n请重新创建或让原住民重新发送链接。';
       render();
     });
   }
