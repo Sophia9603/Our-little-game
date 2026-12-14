@@ -94,6 +94,22 @@
   .role-pill.guest{background:#eef0ff;color:#7c6ad6;border:1px solid #dcd9f7;}
 
   /* ---------- 访客留言板 ---------- */
+  .guest-board-toggle {
+    background: #fcfaff;
+    border: 1px dashed #e6e1fa;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #7c6ad6;
+    transition: .2s;
+  }
+  .guest-board-toggle:hover { background: #f6f2ff; }
+  
   .guest-board{
     background:linear-gradient(160deg,#fff9f5,#fff);
     border:1px solid #ffe1d0;border-radius:16px;padding:18px;
@@ -144,7 +160,7 @@
   .reward img{max-width:100%;border-radius:10px;margin-top:8px;display:block;}
 
   /* ---------- 卡片网格 ---------- */
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px; align-items:start;}
   .card{
     position:relative;background:#fffdfa;border:1px solid #f2e5da;border-radius:16px;
     padding:15px 16px 16px;min-height:132px;display:flex;flex-direction:column;
@@ -184,8 +200,22 @@
   .card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #f2e5da;}
   .topic-title{font-size:15px;font-weight:600;color:#514238;flex:1;}
   
-  .card.collapsed .card-header{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+  /* 折叠后的缩小样式 */
+  .card.collapsed {
+    min-height: auto !important;
+    padding: 10px 16px;
+  }
+  .card.collapsed .card-header {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    align-items: center;
+  }
+  .card.collapsed .topic-title {
+    font-size: 14px;
+  }
   .card.collapsed .card-body{display:none;}
+  
   .btn-toggle{font-size:11.5px;color:#b0998c;background:#fcf6f2;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;transition:0.2s;}
   .btn-toggle:hover{background:#f5e6dc;color:#ff7a5c;}
 
@@ -297,9 +327,6 @@
 (function () {
   'use strict';
 
-  /* =========================================================
-     常量与默认数据
-     ========================================================= */
   const DAILY_LIMIT = 2;
   const POLL_MS = 15000;
   const LS_PREFIX = 'knowyou_';
@@ -325,9 +352,6 @@
     10: { text: '🎁 第 10 天礼物：见面请你吃饭 / 一份实体小礼物\n请微信私聊小美女认领～', image: '' }
   };
 
-  /* =========================================================
-     工具函数
-     ========================================================= */
   function pad2(n) { return String(n).padStart(2, '0'); }
   function todayKey() {
     const d = new Date();
@@ -359,8 +383,23 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
   }
 
+  // 🔥 动态引导词：把“我”换成“你”
+  function getGuestReaction(title) {
+    if (title.includes('我')) {
+      const yourTitle = title.replace(/我/g, '你');
+      return {
+        label: `✨ 那“${yourTitle}”呢？`,
+        placeholder: `比如：${yourTitle}是怎样的…`
+      };
+    }
+    return {
+      label: '✨ 关于这件事，你的反应是？',
+      placeholder: '你的反应是怎样的…'
+    };
+  }
+
   /* =========================================================
-     🔥 核心：JSONBin 云存储层
+     JSONBin 云存储
      ========================================================= */
   const JSONBIN_MASTER_KEY = '$2a$10$CiGubO4lZxqf92zAHXYsw.bJbiOcLQFCgH9SfWxwXdEnBGTlo4FGi';
   const JSONBIN_ACCESS_KEY = '$2a$10$FHUL2nunv2Le0C3KVnYk9.oyNf/VKY2ALHJGbf.ykMbU3UmiFuJZu';
@@ -402,9 +441,6 @@
     }
   };
 
-  /* =========================================================
-     全局状态
-     ========================================================= */
   const state = {
     roomId: null,
     backend: null,
@@ -415,14 +451,11 @@
     pollTimer: null,
     lastSyncOk: true,
     pageMode: 'setup',
-    collapsedCards: new Set() // 记录哪些卡片被折叠了，只在本地有效
+    collapsedCards: new Set()
   };
 
   let writeChain = Promise.resolve();
 
-  /* =========================================================
-     辅助计算
-     ========================================================= */
   function todayOpenedCount() {
     if (!state.data) return 0;
     const k = todayKey();
@@ -453,9 +486,6 @@
     });
   }
 
-  /* =========================================================
-     写入封装
-     ========================================================= */
   function commit(mutator, opts) {
     opts = opts || {};
     const run = function () {
@@ -481,9 +511,6 @@
     return task;
   }
 
-  /* =========================================================
-     渲染入口
-     ========================================================= */
   const appEl = document.getElementById('app');
 
   function render() {
@@ -505,9 +532,6 @@
       '</div></div>';
   }
 
-  /* =========================================================
-     Setup 页面
-     ========================================================= */
   function renderSetup() {
     const isFile = location.protocol === 'file:';
     appEl.innerHTML =
@@ -521,7 +545,7 @@
             '<h2>💛 创建我们的房间</h2>' +
             '<p class="desc">设置一个只有你知道的密码，用来保护编辑权限。创建后把链接发给 TA。</p>' +
             '<div class="field">' +
-              '<label>主人密码</label>' +
+              '<label>出题人密码</label>' +
               '<input type="password" id="setupPassword" placeholder="至少 4 位，只有你自己知道" autocomplete="new-password">' +
             '</div>' +
             '<div class="actions">' +
@@ -614,9 +638,6 @@
     });
   }
 
-  /* =========================================================
-     主界面渲染
-     ========================================================= */
   function renderMain() {
     if (!state.data) { renderLoading(); return; }
     const d = state.data;
@@ -633,7 +654,7 @@
     if (isOwner) {
       toolbarHtml =
         '<div class="toolbar">' +
-          '<span class="role-pill owner">👑 主人</span>' +
+          '<span class="role-pill owner">👑 出题人</span>' +
           '<button class="btn ghost small" id="btnCopyShare">🔗 复制分享链接</button>' +
           '<button class="btn ghost small" id="btnEdit">✏️ 编辑</button>' +
           '<button class="btn ghost small" id="btnReset">🔄 重置</button>' +
@@ -641,8 +662,8 @@
     } else {
       toolbarHtml =
         '<div class="toolbar">' +
-          '<span class="role-pill guest">💬 访客</span>' +
-          '<button class="btn ghost small" id="btnBeOwner">🔑 我是主人</button>' +
+          '<span class="role-pill guest">💬 答题人</span>' +
+          '<button class="btn ghost small" id="btnBeOwner">🔑 我是出题人</button>' +
         '</div>';
     }
 
@@ -654,26 +675,33 @@
         '</div>'
       : '';
 
-    /* ---- 访客留言板 / 主人查看留言板 ---- */
+    /* ---- 访客留言板 / 出题人查看留言 ---- */
     let guestBoardHtml = '';
     if (!isOwner) {
       const todayNote = d.guestNotes && d.guestNotes[todayKey()];
       if (todayNote) {
         guestBoardHtml =
-          '<div class="guest-board">' +
-            '<h3>💌 今天你想让我知道的事（已送达）</h3>' +
+          '<div class="guest-board-toggle">' +
+            '<span>💌 今天的悄悄话已送达</span>' +
+            '<span style="font-size:11px;color:#b0998c;">(已发送)</span>' +
+          '</div>' +
+          '<div id="guestBoardContent" style="display:none;" class="guest-board">' +
             '<div class="note-item" style="border:none;background:transparent;padding:0;">' +
               '<div class="note-text">' + escapeHtml(todayNote) + '</div>' +
             '</div>' +
-            '<p class="desc" style="margin-top:10px;margin-bottom:0;">今天已经写过了，明天再来分享你的日常吧～</p>' +
+            '<p class="desc" style="margin-top:10px;margin-bottom:0;">明天再来分享你的日常吧～</p>' +
           '</div>';
       } else {
         guestBoardHtml =
-          '<div class="guest-board">' +
+          '<div class="guest-board-toggle" id="btnToggleGuestBoard">' +
+            '<span>💌 今天也想让我知道一点你的事？</span>' +
+            '<span style="font-size:11px;color:#b0998c;">（点击展开）</span>' +
+          '</div>' +
+          '<div id="guestBoardContent" style="display:none;" class="guest-board">' +
             '<h3>💌 今天你想让我知道的事</h3>' +
-            '<p class="desc">（自愿填写，每天限一条。比如：今天的心情、有趣的事、或者也想让我了解你的一点）</p>' +
+            '<p class="desc">（自愿填写，每天限一条）</p>' +
             '<div class="input-row">' +
-              '<textarea id="guestNoteInput" rows="2" placeholder="写点什么，只有主人能看到哦…"></textarea>' +
+              '<textarea id="guestNoteInput" rows="2" placeholder="写点什么…"></textarea>' +
               '<button class="btn primary" id="btnSaveGuestNote">发送</button>' +
             '</div>' +
           '</div>';
@@ -703,13 +731,12 @@
     const statsHtml =
       '<div class="stats">' +
         (isOwner
-          ? '<div class="stat">对方已拆 <b>' + opened + '</b> / ' + totalTopics + '</div>'
+          ? '<div class="stat">TA已拆 <b>' + opened + '</b> / ' + totalTopics + '</div>'
           : '<div class="stat">今日已拆 <b>' + today + '</b> / ' + DAILY_LIMIT + '</div>') +
         '<div class="stat">坚持了 <b>' + days + '</b> 天</div>' +
         '<div class="stat"><span class="sync-dot' + syncCls + '"></span>' + (state.lastSyncOk ? '已同步' : '同步中断') + '</div>' +
       '</div>';
 
-    // 动态渲染礼物
     const rewardDays = Object.keys(d.gifts).map(Number).sort((a,b)=>a-b);
     let rewardsHtml = '<div class="rewards">';
     rewardDays.forEach(function (day) {
@@ -771,7 +798,6 @@
     const content = topic.text || '（这一条还没写内容）';
     const isCollapsed = state.collapsedCards.has(i);
 
-    // 卡片头部（带上折叠按钮）
     const headerHtml = `
       <div class="card-header">
         <div class="topic-title">${escapeHtml(title)}</div>
@@ -812,8 +838,11 @@
     if (rec) {
       let ownerHtml = '';
       if (rec.ownerReply) {
-        ownerHtml = '<div class="owner-note"><span class="who">💌 主人的回应</span>' + escapeHtml(rec.ownerReply) + '</div>';
+        ownerHtml = '<div class="owner-note"><span class="who">💌 出题人的回应</span>' + escapeHtml(rec.ownerReply) + '</div>';
       }
+      
+      const reaction = getGuestReaction(title);
+
       return '<div class="card opened' + (isCollapsed ? ' collapsed' : '') + '" data-idx="' + i + '">' +
           headerHtml +
           '<div class="card-body">' +
@@ -824,9 +853,10 @@
               '<textarea rows="2" data-idx="' + i + '" data-field="guestComment" placeholder="看到这条，你想说点什么…">' + escapeHtml(rec.guestComment || '') + '</textarea>' +
             '</div>' +
             '<div class="field">' +
-              '<label>✨ 关于这件事，你的反应是？</label>' +
-              '<textarea rows="2" data-idx="' + i + '" data-field="guestShare" placeholder="比如：你生气的模样是怎样的？">' + escapeHtml(rec.guestShare || '') + '</textarea>' +
+              '<label>' + reaction.label + '</label>' +
+              '<textarea rows="2" data-idx="' + i + '" data-field="guestShare" placeholder="' + reaction.placeholder + '">' + escapeHtml(rec.guestShare || '') + '</textarea>' +
             '</div>' +
+            '<button class="btn primary small" style="margin-top:12px;width:100%" data-send="' + i + '">发送给 TA</button>' +
           '</div>' +
         '</div>';
     }
@@ -848,9 +878,6 @@
       '</div>';
   }
 
-  /* =========================================================
-     主界面事件绑定
-     ========================================================= */
   function bindMainEvents() {
     ['btnCopyShare', 'btnCopyShare2'].forEach(function (id) {
       const el = document.getElementById(id);
@@ -870,7 +897,7 @@
     const btnBeOwner = document.getElementById('btnBeOwner');
     if (btnBeOwner) btnBeOwner.addEventListener('click', promptOwnerLogin);
 
-    // 拆开卡片
+    // 拆卡片
     appEl.querySelectorAll('.card.closed').forEach(function (el) {
       el.addEventListener('click', function () {
         const idx = parseInt(el.dataset.idx, 10);
@@ -878,7 +905,7 @@
       });
     });
 
-    // 折叠/展开卡片
+    // 折叠卡片
     appEl.querySelectorAll('.btn-toggle').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -892,7 +919,7 @@
       });
     });
 
-    // 自动保存输入
+    // 自动保存
     appEl.querySelectorAll('textarea[data-idx][data-field]').forEach(function (ta) {
       const idx = parseInt(ta.dataset.idx, 10);
       const field = ta.dataset.field;
@@ -907,7 +934,41 @@
       });
     });
 
-    // 访客留言板保存
+    // 访客：点击发送按钮
+    appEl.querySelectorAll('button[data-send]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const idx = parseInt(this.dataset.send, 10);
+        const card = this.closest('.card');
+        const commentTa = card.querySelector('[data-field="guestComment"]');
+        const shareTa = card.querySelector('[data-field="guestShare"]');
+        
+        const cVal = commentTa ? commentTa.value : '';
+        const sVal = shareTa ? shareTa.value : '';
+
+        commit(function (latest) {
+          if (!latest.opened[idx]) return;
+          latest.opened[idx].guestComment = cVal;
+          latest.opened[idx].guestShare = sVal;
+        }).then(function() {
+          toast('已发送给 TA 💌');
+          checkRewards(); // 发送后立即检查是否要弹礼物
+        }).catch(function() {});
+      });
+    });
+
+    // 折叠留言板
+    const btnToggle = document.getElementById('btnToggleGuestBoard');
+    if (btnToggle) {
+      btnToggle.addEventListener('click', function() {
+        const content = document.getElementById('guestBoardContent');
+        if (content.style.display === 'none') {
+          content.style.display = 'block';
+          this.style.display = 'none';
+        }
+      });
+    }
+
+    // 留言板发送
     const btnSaveGuestNote = document.getElementById('btnSaveGuestNote');
     if (btnSaveGuestNote) {
       btnSaveGuestNote.addEventListener('click', function () {
@@ -919,7 +980,8 @@
           if (!latest.guestNotes) latest.guestNotes = {};
           latest.guestNotes[todayKey()] = text;
         }).then(function () {
-          toast('已送达给主人 💌');
+          toast('已送达 💌');
+          checkRewards();
         }).catch(function () {});
       });
     }
@@ -931,12 +993,11 @@
         latest.opened[idx] = { date: todayKey(), ts: Date.now() };
       }
       latest.opened[idx][field] = value;
-    }, { render: false }).catch(function () {});
+    }, { render: false }).then(function () {
+      checkRewards(); // 自动保存后也检查礼物
+    }).catch(function () {});
   }
 
-  /* =========================================================
-     拆开卡片
-     ========================================================= */
   function openCard(idx) {
     if (!state.data || state.data.opened[idx]) return;
     if (todayOpenedCount() >= DAILY_LIMIT) {
@@ -968,15 +1029,12 @@
     }).catch(function () {});
   }
 
-  /* =========================================================
-     主人登录
-     ========================================================= */
   function promptOwnerLogin() {
     openModal(
       '<div class="modal-box">' +
-        '<h2>🔑 验证主人身份</h2>' +
+        '<h2>🔑 验证出题人身份</h2>' +
         '<p class="sub">输入创建房间时设置的密码。</p>' +
-        '<input type="password" id="ownerPwdInput" placeholder="主人密码" autocomplete="current-password">' +
+        '<input type="password" id="ownerPwdInput" placeholder="出题人密码" autocomplete="current-password">' +
         '<div class="modal-actions">' +
           '<button class="btn ghost" data-act="cancel">取消</button>' +
           '<button class="btn primary" data-act="ok">验证</button>' +
@@ -1011,9 +1069,6 @@
     );
   }
 
-  /* =========================================================
-     编辑面板（支持动态添加/删除）
-     ========================================================= */
   function openEditor() {
     if (!state.isOwner) return;
     const d = state.data;
@@ -1155,9 +1210,6 @@
     );
   }
 
-  /* =========================================================
-     重置
-     ========================================================= */
   function handleReset() {
     if (!state.isOwner) return;
     openModal(
@@ -1185,13 +1237,11 @@
     );
   }
 
-  /* =========================================================
-     奖励检查
-     ========================================================= */
   function checkRewards() {
     if (!state.data) return;
     const days = activeDays();
     
+    // 必须至少有互动，才能解锁礼物
     if (!hasInteracted()) return;
 
     const rewardDays = Object.keys(state.data.gifts).map(Number).sort((a,b)=>a-b);
@@ -1236,9 +1286,6 @@
     );
   }
 
-  /* =========================================================
-     弹窗工具
-     ========================================================= */
   const modalRoot = document.getElementById('modalRoot');
   let modalCloser = null;
 
@@ -1258,9 +1305,6 @@
     if (modalCloser) modalCloser();
   }
 
-  /* =========================================================
-     复制工具
-     ========================================================= */
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text);
@@ -1283,9 +1327,6 @@
     });
   }
 
-  /* =========================================================
-     轮询同步
-     ========================================================= */
   function startPolling() {
     stopPolling();
     state.pollTimer = setInterval(syncOnce, POLL_MS);
@@ -1324,9 +1365,6 @@
     });
   }
 
-  /* =========================================================
-     初始化
-     ========================================================= */
   function init() {
     const params = new URLSearchParams(location.search);
     const room = params.get('room');
@@ -1347,7 +1385,6 @@
     Cloud.read(room, state.backend).then(function (data) {
       if (!data || typeof data !== 'object') throw new Error('房间数据格式不正确');
       
-      // 兼容老数据
       if (!data.content) {
         data.content = deepCopy(DEFAULT_CONTENT);
       } else if (data.content.length > 0 && typeof data.content[0] === 'string') {
@@ -1375,7 +1412,7 @@
       console.error(e);
       state.loading = false;
       state.error = '房间加载失败：' + (e && e.message ? e.message : e) +
-        '\n\n可能原因：\n1. 链接不完整\n2. 网络问题\n3. 房间数据被删除\n\n请重新创建或让主人重新发送链接。';
+        '\n\n可能原因：\n1. 链接不完整\n2. 网络问题\n3. 房间数据被删除\n\n请重新创建或让出题人重新发送链接。';
       render();
     });
   }
